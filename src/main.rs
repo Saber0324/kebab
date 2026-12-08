@@ -5,8 +5,11 @@ use poise::{
 };
 use std::time::Duration;
 
-use kebab::{Data, evaluate, help};
+mod code;
+mod command;
+mod piston;
 
+use command::{Data, evaluate, help};
 #[tokio::main]
 async fn main() {
     let edit_tracker = Some(std::sync::Arc::from(EditTracker::for_timespan(

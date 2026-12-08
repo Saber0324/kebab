@@ -1,14 +1,28 @@
+use std::fmt::Write;
+
 use crate::{
     code::{Code, EvalError},
     piston::submit_code,
 };
 
-mod code;
-mod piston;
-
 pub struct Data {}
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Context<'a> = poise::Context<'a, Data, Error>;
+
+const MAX_MESSAGE_LENGTH: usize = 2000;
+
+fn santinize(text: &str) -> String {
+    text.replace("```", "`\u{200b}``")
+}
+
+fn add_block(response: &mut String, label: &str, body: &str) {
+    let santinized = santinize(body);
+    let _ = write!(response, "{label}```\n{santinized}\n```");
+    if response.len() >= MAX_MESSAGE_LENGTH {
+        response.truncate(1850);
+        response.push_str("\n\n(Truncated)");
+    }
+}
 
 /// Evaluates code
 ///
@@ -46,22 +60,13 @@ pub async fn evaluate(
         result.code.unwrap_or(1),
     );
 
-    if let Some(stderr) = result.stderr
-        && !stderr.is_empty()
-    {
-        response.push_str(format!("stderr: ```\n{stderr}\n```\n").as_str());
+    if let Some(stderr) = result.stderr.filter(|s| !s.trim().is_empty()) {
+        add_block(&mut response, "stderr:", stderr.trim());
     }
-    if let Some(stdout) = result.stdout
-        && !stdout.trim().is_empty()
-    {
-        if stdout.contains('`') {
-            response
-                .push_str("Tried to break formatting. \n```diff\n- Invalid character: \"`\" ```");
-        } else {
-            response.push_str(format!("```\n{}\n```", stdout.trim()).as_str());
-        }
-    } else {
-        response.push_str("```\nNo output\n```");
+
+    match result.stdout.filter(|s| !s.trim().is_empty()) {
+        Some(stdout) => add_block(&mut response, "", stdout.trim()),
+        None => add_block(&mut response, "", "```\nNo output\n```"),
     }
 
     ctx.reply(response).await?;
