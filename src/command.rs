@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use crate::{
@@ -93,46 +94,54 @@ pub async fn help(
 ) -> Result<(), Error> {
     let commands = &ctx.framework().options().commands;
 
-    if let Some(cmd_searched) = command {
-        if let Some(cmd_found) = commands
-            .iter()
-            .find(|c| c.name.eq_ignore_ascii_case(&cmd_searched))
-        {
-            let desc = cmd_found.description.as_deref().unwrap_or("No description");
-            let help_text = cmd_found.help_text.as_deref().unwrap_or("No help text");
-            let aliases = cmd_found.aliases.as_ref();
-            let response = format!(
-                "# **{}**\n-# *aliases: {}*\n\n{desc}\n{help_text}",
-                cmd_found.name,
-                aliases.join(", ")
-            );
-            ctx.reply(response).await?;
-        } else {
-            ctx.reply("Command not found").await?;
-        }
-    } else {
-        let mut response = "Available commands:\n\n```diff\n".to_string();
-        let mut util_category = "Utility:\n".to_string();
-        let mut uncat_category = "Uncategorized:\n".to_string();
-
+    let Some(query) = command else {
+        let mut groups: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
         for cmd in commands {
-            if cmd.hide_in_help {
-                continue;
-            }
             let category = cmd.category.as_deref().unwrap_or("Uncategorized");
-            if category == "Utility" {
-                util_category.push_str(format!("+ {}\n", cmd.name).as_str());
-            } else if category == "Uncategorized" {
-                uncat_category.push_str(format!("- {}\n", cmd.name).as_str());
-            }
-        }
-        response.push_str(format!("{util_category}\n").as_str());
-        if uncat_category != "Uncategorized:\n" {
-            response.push_str(&uncat_category);
+            groups.entry(category).or_default().push(&cmd.name);
         }
 
+        let mut response = String::from("Available commands:\n\n```diff\n");
+        for (category, names) in groups {
+            let marker = if category == "Uncategorized" {
+                "-"
+            } else {
+                "+"
+            };
+            writeln!(response, "{category}:").expect("Should be able to write to response");
+            for name in names {
+                writeln!(response, "{marker} {name}").expect("Should be able to write to response");
+            }
+            response.push('\n');
+        }
         response.push_str("```");
         ctx.reply(response).await?;
+
+        return Ok(());
+    };
+
+    let found = commands.iter().find(|c| {
+        c.name.eq_ignore_ascii_case(&query)
+            || c.aliases.iter().any(|a| a.eq_ignore_ascii_case(&query))
+    });
+
+    let Some(cmd) = found else {
+        ctx.reply("Command not found").await?;
+        return Ok(());
+    };
+
+    let mut response = format!("# **{}**\n", cmd.name);
+    if !cmd.aliases.is_empty() {
+        writeln!(response, "-# *aliases: {}*", cmd.aliases.join(", "))?;
     }
+
+    writeln!(
+        response,
+        "\n{}\n{}",
+        cmd.description.as_deref().unwrap_or("No description"),
+        cmd.help_text.as_deref().unwrap_or("")
+    )
+    .expect("Should be able to write to response");
+
     Ok(())
 }
