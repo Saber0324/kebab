@@ -86,7 +86,7 @@ pub mod eval {
 }
 
 /// Shows the help menu
-#[poise::command(slash_command, prefix_command, track_edits, hide_in_help)]
+#[poise::command(slash_command, prefix_command, track_edits, category = "Information")]
 pub async fn help(
     ctx: Context<'_>,
     #[description = "Command to be searched"] command: Option<String>,
