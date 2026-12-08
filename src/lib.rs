@@ -58,7 +58,7 @@ pub async fn evaluate(
             response
                 .push_str("Tried to break formatting. \n```diff\n- Invalid character: \"`\" ```");
         } else {
-            response.push_str(format!("```\n{stdout}\n```").as_str());
+            response.push_str(format!("```\n{}\n```", stdout.trim()).as_str());
         }
     } else {
         response.push_str("```\nNo output\n```");
