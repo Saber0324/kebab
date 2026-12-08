@@ -5,7 +5,7 @@ use poise::{
 };
 use std::time::Duration;
 
-use hux_rs::{Data, evaluate, help};
+use kebab::{Data, evaluate, help};
 
 #[tokio::main]
 async fn main() {
