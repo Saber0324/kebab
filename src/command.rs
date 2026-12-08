@@ -72,7 +72,11 @@ pub mod eval {
 
         match result.stdout.filter(|s| !s.trim().is_empty()) {
             Some(stdout) => add_block(&mut response, "", stdout.trim()),
-            None => add_block(&mut response, "", "```\nNo output\n```"),
+            None => {
+                if response.is_empty() {
+                    add_block(&mut response, "", "No output");
+                }
+            }
         }
 
         ctx.reply(response).await?;
