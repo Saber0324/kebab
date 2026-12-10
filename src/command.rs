@@ -75,14 +75,14 @@ pub mod eval {
             result.code.unwrap_or(1),
         );
 
-        if let Some(stderr) = result.stderr.filter(|s| !s.trim().is_empty()) {
+        if let Some(stderr) = result.stderr.as_ref().filter(|s| !s.trim().is_empty()) {
             add_block(&mut response, "stderr:", stderr.trim());
         }
 
         match result.stdout.filter(|s| !s.trim().is_empty()) {
             Some(stdout) => add_block(&mut response, "", stdout.trim()),
             None => {
-                if response.is_empty() {
+                if result.stderr.is_none_or(|s| s.trim().is_empty()) {
                     add_block(&mut response, "", "No output");
                 }
             }
