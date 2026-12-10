@@ -72,6 +72,7 @@ pub enum Language {
     Lua,
     JavaScript,
     Zig,
+    Odin,
 }
 
 impl Language {
@@ -88,6 +89,7 @@ impl Language {
             Self::Lua => "lua",
             Self::JavaScript => "javascript",
             Self::Zig => "zig",
+            Self::Odin => "odin",
         };
         name.to_string()
     }
@@ -125,6 +127,7 @@ impl FromStr for Language {
             "lua" => Lua,
             "js" | "javascript" => JavaScript,
             "zig" => Zig,
+            "odin" => Odin
         )
     }
 }
