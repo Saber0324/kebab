@@ -93,6 +93,24 @@ impl Language {
         };
         name.to_string()
     }
+
+    pub fn get_extension(self) -> String {
+        let name = match self {
+            Self::Python => "py",
+            Self::Go => "go",
+            Self::Brainfuck => "bf",
+            Self::Rust => "rs",
+            Self::C => "c",
+            Self::Cpp => "cpp",
+            Self::Bash => "sh",
+            Self::Java => "java",
+            Self::Lua => "lua",
+            Self::JavaScript => "js",
+            Self::Zig => "zig",
+            Self::Odin => "odin",
+        };
+        name.to_string()
+    }
 }
 
 macro_rules! match_langs {

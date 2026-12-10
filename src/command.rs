@@ -59,8 +59,16 @@ pub mod eval {
             .and_then(|code| Code::from_code_blocks(code.as_str()))?;
 
         let language = code.get_language().name();
+        let extension = code.get_language().get_extension();
         let client = &reqwest::Client::new();
-        let result = submit_code(client, language, code.get_code(), code.get_stdin()).await?;
+        let result = submit_code(
+            client,
+            language,
+            code.get_code(),
+            code.get_stdin(),
+            format!("main.{extension}"),
+        )
+        .await?;
 
         let mut response = format!(
             "Your eval has returned with code: {}\n\n",

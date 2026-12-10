@@ -14,6 +14,7 @@ pub struct ExecuteRequest {
 
 #[derive(Serialize, Debug)]
 pub struct File {
+    name: String,
     content: String,
 }
 
@@ -52,11 +53,15 @@ pub async fn submit_code(
     language: String,
     code: String,
     stdin: Option<String>,
+    filename: String,
 ) -> Result<RunResult, ExecutionError> {
     let payload = ExecuteRequest {
         language,
         version: "*".to_string(),
-        files: vec![File { content: code }],
+        files: vec![File {
+            content: code,
+            name: filename,
+        }],
         stdin,
     };
 
