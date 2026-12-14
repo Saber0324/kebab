@@ -150,5 +150,7 @@ pub async fn help(
     )
     .expect("Should be able to write to response");
 
+    ctx.reply(response).await?;
+
     Ok(())
 }
