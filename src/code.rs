@@ -1,8 +1,7 @@
 use regex::RegexBuilder;
-use std::str::FromStr;
 use thiserror::Error;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Code {
     language: Language,
     body: String,
@@ -58,96 +57,87 @@ impl Code {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Language {
-    #[default]
-    Python,
-    Go,
-    Brainfuck,
-    Rust,
-    C,
-    Cpp,
-    Bash,
-    Java,
-    Lua,
-    JavaScript,
-    Zig,
-    Odin,
-}
+/// Generates an enum with all available languages.
+///
+/// It accepts 4 different ways of defining a language,
+/// all inputs are str except identifier.
+/// (identifier: name, extension, [aliases])
+/// (identifier: name, extension)
+/// (identifier: name, [aliases])
+/// (identifier: name)
+/// with the extension defaulting to the name in case that it is not provided separately.
+///
+/// It implements `FromStr` for Language, matching the name, extension or any alias.
+macro_rules! languages {
+    (@ext $name:literal) => { $name };
+    (@ext $name:literal, $ext:literal) => { $ext };
 
-impl Language {
-    pub fn name(self) -> String {
-        let name = match self {
-            Self::Python => "python",
-            Self::Go => "go",
-            Self::Brainfuck => "brainfuck",
-            Self::Rust => "rust",
-            Self::C => "c",
-            Self::Cpp => "cpp",
-            Self::Bash => "bash",
-            Self::Java => "java",
-            Self::Lua => "lua",
-            Self::JavaScript => "javascript",
-            Self::Zig => "zig",
-            Self::Odin => "odin",
-        };
-        name.to_string()
-    }
+    (
+        $(
+            $identifier:ident: $name:literal
+                $(, $extension:literal)?
+                $(, [$($alias:literal),* $(,)?])?
+        );* $(;)?
+    ) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Language {
+            $($identifier),*
+        }
 
-    pub fn get_extension(self) -> String {
-        let name = match self {
-            Self::Python => "py",
-            Self::Go => "go",
-            Self::Brainfuck => "bf",
-            Self::Rust => "rs",
-            Self::C => "c",
-            Self::Cpp => "cpp",
-            Self::Bash => "sh",
-            Self::Java => "java",
-            Self::Lua => "lua",
-            Self::JavaScript => "js",
-            Self::Zig => "zig",
-            Self::Odin => "odin",
-        };
-        name.to_string()
-    }
-}
+        impl Language {
+            pub const ALL: &[Language] = &[$(Language::$identifier),*];
 
-macro_rules! match_langs {
-    ($self:expr, $($($aliases:literal)|+ => $lang:ident),+ $(,)?) => {
-        {
-            $(
-                $(
-                    if $self.eq_ignore_ascii_case($aliases) {
-                        return Ok(Language::$lang);
-                    }
-                )*
-            )*
-            Err(EvalError::UnsupportedLanguage($self.to_string()))
+            pub fn name(self) -> &'static str {
+                match self {
+                    $(Self::$identifier => $name),*
+                }
+            }
+
+            pub fn extension(self) -> &'static str {
+                match self {
+                    $(Self::$identifier => languages!(@ext $name $(, $extension)?)),*
+                }
+            }
+
+            pub fn aliases(self) -> &'static [&'static str] {
+                match self {
+                    $(Self::$identifier => &[$($($alias),*)?]),*
+                }
+            }
+
+            fn matches(self, s: &str) -> bool {
+                s.eq_ignore_ascii_case(self.name())
+                    || s.eq_ignore_ascii_case(self.extension())
+                    || self.aliases().iter().any(|a| s.eq_ignore_ascii_case(a))
+            }
+        }
+
+        impl std::str::FromStr for Language {
+            type Err = EvalError;
+
+            fn from_str(s: &str) -> Result<Self, EvalError> {
+                Self::ALL
+                    .iter()
+                    .copied()
+                    .find(|l| l.matches(s))
+                    .ok_or_else(|| EvalError::UnsupportedLanguage(s.to_string()))
+            }
         }
     };
 }
 
-impl FromStr for Language {
-    type Err = EvalError;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match_langs!(
-            s,
-            "python" | "py" => Python,
-            "rust" | "rs" => Rust,
-            "golang" | "go" => Go,
-            "brainfuck" | "bf" => Brainfuck,
-            "c" => C,
-            "cpp" => Cpp,
-            "bash" | "sh" => Bash,
-            "java" => Java,
-            "lua" => Lua,
-            "js" | "javascript" => JavaScript,
-            "zig" => Zig,
-            "odin" => Odin
-        )
-    }
+languages! {
+    Python: "python", "py";
+    Go: "go", ["golang"];
+    Rust: "rust", "rs";
+    Brainfuck: "brainfuck", "bf";
+    Java: "java";
+    Lua: "lua";
+    Zig: "zig";
+    Bash: "bash", "sh";
+    Odin: "odin";
+    Cpp: "cpp", ["c++"];
+    C: "c";
 }
 
 #[derive(Debug, Error)]
