@@ -5,11 +5,12 @@ use poise::{
 };
 use std::time::Duration;
 
-mod code;
-mod command;
+pub mod code;
+pub use code::Language;
+mod commands;
 mod piston;
 
-use command::{Data, evaluate, help};
+use commands::{Data, evaluate, help, usage};
 #[tokio::main]
 async fn main() {
     let edit_tracker = Some(std::sync::Arc::from(EditTracker::for_timespan(
@@ -23,7 +24,7 @@ async fn main() {
 
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
-            commands: vec![evaluate(), help()],
+            commands: vec![evaluate(), help(), usage()],
             prefix_options: poise::PrefixFrameworkOptions {
                 prefix: Some("!".into()),
                 edit_tracker,
