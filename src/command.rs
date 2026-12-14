@@ -54,19 +54,18 @@ pub mod eval {
         #[rest]
         code: Option<String>,
     ) -> Result<(), Error> {
-        let code = code
-            .ok_or(EvalError::EmptyCodeBlock)
-            .and_then(|code| Code::from_code_blocks(code.as_str()))?;
+        let raw = code.ok_or(EvalError::EmptyCodeBlock)?;
+        let code = Code::from_code_blocks(raw.as_str())?;
 
         let language = code.get_language().name();
-        let extension = code.get_language().get_extension();
+        let extension = code.get_language().extension();
         let client = &reqwest::Client::new();
         let result = submit_code(
             client,
             language,
             code.get_code(),
             code.get_stdin(),
-            format!("main.{extension}"),
+            &format!("main.{extension}"),
         )
         .await?;
 

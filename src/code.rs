@@ -2,21 +2,21 @@ use regex::RegexBuilder;
 use thiserror::Error;
 
 #[derive(Debug)]
-pub struct Code {
+pub struct Code<'a> {
     language: Language,
-    body: String,
-    stdin: Option<String>,
+    body: &'a str,
+    stdin: Option<&'a str>,
 }
 
-impl Code {
+impl<'a> Code<'a> {
     pub fn new(
-        language: &str,
-        body: impl Into<String>,
-        stdin: Option<String>,
+        language: &'a str,
+        body: &'a str,
+        stdin: Option<&'a str>,
     ) -> Result<Self, EvalError> {
         Ok(Self {
             language: language.parse()?,
-            body: body.into(),
+            body,
             stdin,
         })
     }
@@ -25,15 +25,15 @@ impl Code {
         self.language
     }
 
-    pub fn get_code(&self) -> String {
-        self.body.clone()
+    pub fn get_code(&self) -> &str {
+        self.body
     }
 
-    pub fn get_stdin(&self) -> Option<String> {
-        self.stdin.clone()
+    pub fn get_stdin(&self) -> Option<&str> {
+        self.stdin
     }
 
-    pub fn from_code_blocks(input: &str) -> Result<Self, EvalError> {
+    pub fn from_code_blocks(input: &'a str) -> Result<Self, EvalError> {
         let pattern =
             r"```+\s*(?P<language>\S*)\n(?P<code>.*?)```+(?:\s*```+\s*\n?(?P<stdin>.*?)```+)?";
 
@@ -47,11 +47,9 @@ impl Code {
             .name("language")
             .map_or_else(|| "invalid", |m| m.as_str());
 
-        let code = caps
-            .name("code")
-            .map_or_else(String::new, |m| m.as_str().to_string());
+        let code = caps.name("code").map_or_else(|| "invalid", |m| m.as_str());
 
-        let stdin = caps.name("stdin").map(|m| m.as_str().to_string());
+        let stdin = caps.name("stdin").map(|m| m.as_str());
 
         Self::new(language, code, stdin)
     }
