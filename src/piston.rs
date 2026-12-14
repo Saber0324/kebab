@@ -5,17 +5,17 @@ use thiserror::Error;
 pub const PISTON_URL: &str = "http://localhost:2000";
 
 #[derive(Serialize, Debug)]
-pub struct ExecuteRequest {
-    language: String,
-    version: String,
-    files: Vec<File>,
-    stdin: Option<String>,
+pub struct ExecuteRequest<'a> {
+    language: &'a str,
+    version: &'a str,
+    files: Vec<File<'a>>,
+    stdin: Option<&'a str>,
 }
 
 #[derive(Serialize, Debug)]
-pub struct File {
-    name: String,
-    content: String,
+pub struct File<'a> {
+    name: &'a str,
+    content: &'a str,
 }
 
 #[derive(Deserialize)]
@@ -50,14 +50,14 @@ pub fn build_headers() -> HeaderMap {
 
 pub async fn submit_code(
     client: &reqwest::Client,
-    language: String,
-    code: String,
-    stdin: Option<String>,
-    filename: String,
+    language: &str,
+    code: &str,
+    stdin: Option<&str>,
+    filename: &str,
 ) -> Result<RunResult, ExecutionError> {
     let payload = ExecuteRequest {
         language,
-        version: "*".to_string(),
+        version: "*",
         files: vec![File {
             content: code,
             name: filename,
