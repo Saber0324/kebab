@@ -50,19 +50,19 @@ impl Style {
             .collect::<Vec<_>>()
             .join(", ");
         match self {
-            Self::Rust => format!("\t\tlet aliases = [{q}];"),
-            Self::Python => format!("\t\taliases = [{q}]"),
-            Self::Go => format!("\t\tvar aliases = []string{{{q}}}"),
-            Self::C => format!("\t\tconst char *aliases[] = {{{q}}};"),
+            Self::Rust => format!("\tlet aliases = [{q}];"),
+            Self::Python => format!("\taliases = [{q}]"),
+            Self::Go => format!("\tvar aliases = []string{{{q}}}"),
+            Self::C => format!("\tconst char *aliases[] = {{{q}}};"),
         }
     }
 
     fn category(self, cat: &str) -> String {
         match self {
-            Self::Rust => format!("\t\tlet category = \"{cat}\";\n}}"),
-            Self::Python => format!("\t\tcategory = \"{cat}\""),
-            Self::Go => format!("\t\tvar category = \"{cat}\"\n}}"),
-            Self::C => format!("\t\tconst char *category = \"{cat}\";\n}};"),
+            Self::Rust => format!("\tlet category = \"{cat}\";\n}}"),
+            Self::Python => format!("\tcategory = \"{cat}\""),
+            Self::Go => format!("\tvar category = \"{cat}\"\n}}"),
+            Self::C => format!("\tconst char *category = \"{cat}\";\n}};"),
         }
     }
 }
