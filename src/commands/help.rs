@@ -36,10 +36,10 @@ impl Style {
 
     fn header(self, name: &str) -> String {
         match self {
-            Self::Rust => format!("fn {name}()"),
+            Self::Rust => format!("fn {name}() {{"),
             Self::Python => format!("def {name}:"),
-            Self::Go => format!("func {name}()"),
-            Self::C => format!("void {name}()"),
+            Self::Go => format!("func {name}() {{"),
+            Self::C => format!("void {name}() {{"),
         }
     }
 
@@ -50,19 +50,19 @@ impl Style {
             .collect::<Vec<_>>()
             .join(", ");
         match self {
-            Self::Rust => format!("let aliases = [{q}];"),
-            Self::Python => format!("aliases = [{q}]"),
-            Self::Go => format!("var aliases = []string{{{q}}}"),
-            Self::C => format!("const char *aliases[] = {{{q}}};"),
+            Self::Rust => format!("\t\tlet aliases = [{q}];"),
+            Self::Python => format!("\t\taliases = [{q}]"),
+            Self::Go => format!("\t\tvar aliases = []string{{{q}}}"),
+            Self::C => format!("\t\tconst char *aliases[] = {{{q}}};"),
         }
     }
 
     fn category(self, cat: &str) -> String {
         match self {
-            Self::Rust => format!("let category = \"{cat}\";"),
-            Self::Python => format!("category = \"{cat}\""),
-            Self::Go => format!("var category = \"{cat}\""),
-            Self::C => format!("const char *category = \"{cat}\";"),
+            Self::Rust => format!("\t\tlet category = \"{cat}\";\n}}"),
+            Self::Python => format!("\t\tcategory = \"{cat}\""),
+            Self::Go => format!("\t\tvar category = \"{cat}\"\n}}"),
+            Self::C => format!("\t\tconst char *category = \"{cat}\";\n}};"),
         }
     }
 }
