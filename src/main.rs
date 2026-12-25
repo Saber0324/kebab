@@ -8,7 +8,7 @@ use std::time::Duration;
 pub mod code;
 pub use code::Language;
 mod commands;
-mod piston;
+mod wasabi;
 
 use commands::{Data, evaluate, help, usage};
 #[tokio::main]

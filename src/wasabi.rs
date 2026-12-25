@@ -2,7 +2,7 @@ pub use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue};
 pub use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-pub const PISTON_URL: &str = "http://localhost:2000";
+pub const WASABI_URL: &str = "http://localhost:2000";
 
 #[derive(Serialize, Debug)]
 pub struct ExecuteRequest<'a> {
@@ -36,7 +36,7 @@ pub struct RunResult {
 #[derive(Error, Debug)]
 #[expect(dead_code)]
 pub enum ExecutionError {
-    #[error("Failed to get or send the request to Piston:\n")]
+    #[error("Failed to get or send the request to Wasabi\n")]
     ReqwestError(#[from] reqwest::Error),
     #[error("Execution timed out waiting for results\n")]
     Timeout,
@@ -65,7 +65,7 @@ pub async fn submit_code(
         stdin,
     };
 
-    let url = format!("{PISTON_URL}/api/v2/execute");
+    let url = format!("{WASABI_URL}/api/v2/execute");
     let res = client
         .post(&url)
         .headers(build_headers())

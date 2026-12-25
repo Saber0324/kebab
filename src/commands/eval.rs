@@ -2,7 +2,7 @@ use std::fmt::Write;
 
 use crate::{
     code::{Code, EvalError},
-    piston::submit_code,
+    wasabi::submit_code,
 };
 
 use super::{Context, Error, MAX_MESSAGE_LENGTH};
