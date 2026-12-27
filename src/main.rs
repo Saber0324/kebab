@@ -3,6 +3,8 @@ use poise::{
     EditTracker,
     serenity_prelude::{self as serenity, builder::CreateAllowedMentions},
 };
+use reqwest::header::CONTENT_TYPE;
+use reqwest::header::{HeaderMap, HeaderValue};
 use std::time::Duration;
 
 pub mod code;
@@ -22,6 +24,16 @@ async fn main() {
         .all_roles(false)
         .all_users(false);
 
+    let client = {
+        let mut headers = HeaderMap::new();
+        headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+
+        reqwest::Client::builder()
+            .default_headers(headers)
+            .build()
+            .expect("Couldn't create client")
+    };
+
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: vec![evaluate(), help(), usage()],
@@ -36,7 +48,7 @@ async fn main() {
         .setup(|ctx, _ready, framework| {
             Box::pin(async move {
                 poise::builtins::register_globally(ctx, &framework.options().commands).await?;
-                Ok(Data {})
+                Ok(Data { client })
             })
         })
         .build();
