@@ -1,7 +1,7 @@
 use dotenv::dotenv;
 use poise::{
     EditTracker,
-    serenity_prelude::{self as serenity, builder::CreateAllowedMentions},
+    serenity_prelude::{self as serenity, ClientBuilder, builder::CreateAllowedMentions},
 };
 use reqwest::header::CONTENT_TYPE;
 use reqwest::header::{HeaderMap, HeaderValue};
@@ -13,8 +13,10 @@ mod commands;
 mod wasabi;
 
 use commands::{Data, evaluate, help, usage};
+
+use crate::commands::Error;
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), Error> {
     let edit_tracker = Some(std::sync::Arc::from(EditTracker::for_timespan(
         Duration::from_mins(30),
     )));
@@ -30,8 +32,7 @@ async fn main() {
 
         reqwest::Client::builder()
             .default_headers(headers)
-            .build()
-            .expect("Couldn't create client")
+            .build()?
     };
 
     let framework = poise::Framework::builder()
@@ -60,12 +61,10 @@ async fn main() {
         | serenity::GatewayIntents::DIRECT_MESSAGE_REACTIONS
         | serenity::GatewayIntents::MESSAGE_CONTENT;
 
-    let client = serenity::ClientBuilder::new(token, intents)
+    ClientBuilder::new(token, intents)
         .framework(framework)
-        .await;
-    client
-        .expect("Failed to get client")
+        .await?
         .start()
-        .await
-        .expect("Failed to start client");
+        .await?;
+    Ok(())
 }
