@@ -1,4 +1,3 @@
-pub use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue};
 pub use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -7,30 +6,15 @@ pub const WASABI_URL: &str = "http://localhost:2000";
 #[derive(Serialize, Debug)]
 pub struct ExecuteRequest<'a> {
     language: &'a str,
-    version: &'a str,
-    files: Vec<File<'a>>,
+    code: &'a str,
     stdin: Option<&'a str>,
 }
 
-#[derive(Serialize, Debug)]
-pub struct File<'a> {
-    name: &'a str,
-    content: &'a str,
-}
-
 #[derive(Deserialize)]
-#[expect(dead_code)]
-pub struct ExecutionResult {
-    language: String,
-    version: String,
-    run: RunResult,
-}
-
-#[derive(Deserialize, Debug)]
-pub struct RunResult {
+pub struct Run {
     pub stdout: Option<String>,
     pub stderr: Option<String>,
-    pub code: Option<u8>,
+    pub exit_code: Option<u8>,
 }
 
 #[derive(Error, Debug)]
@@ -42,38 +26,26 @@ pub enum ExecutionError {
     Timeout,
 }
 
-pub fn build_headers() -> HeaderMap {
-    let mut headers = HeaderMap::new();
-    headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    headers
-}
-
 pub async fn submit_code(
     client: &reqwest::Client,
     language: &str,
     code: &str,
     stdin: Option<&str>,
-    filename: &str,
-) -> Result<RunResult, ExecutionError> {
+) -> Result<Run, ExecutionError> {
     let payload = ExecuteRequest {
         language,
-        version: "*",
-        files: vec![File {
-            content: code,
-            name: filename,
-        }],
+        code,
         stdin,
     };
 
-    let url = format!("{WASABI_URL}/api/v2/execute");
+    let url = format!("{WASABI_URL}/v1/run");
     let res = client
         .post(&url)
-        .headers(build_headers())
         .json(&payload)
         .send()
         .await?
-        .json::<ExecutionResult>()
+        .json::<Run>()
         .await?;
 
-    Ok(res.run)
+    Ok(res)
 }
