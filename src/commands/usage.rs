@@ -1,15 +1,20 @@
 use super::help::{find_command, split_usage};
 use super::{Context, Error};
-use crate::Language;
+use crate::wasabi::Runtime;
+use futures::{StreamExt, stream};
 use poise::CreateReply;
 use poise::serenity_prelude::CreateEmbed;
 
-fn languages_line() -> String {
-    Language::ALL
+async fn languages_line(client: &reqwest::Client) -> Option<String> {
+    let languages = Runtime::get_all(client)
+        .await
+        .ok()?
         .iter()
-        .map(|l| format!("`{}`", l.name()))
+        .map(|l| format!("`{}`", l.name))
         .collect::<Vec<_>>()
-        .join(", ")
+        .join(", ");
+
+    Some(languages)
 }
 
 fn title_case(s: &str) -> String {
@@ -28,10 +33,14 @@ fn title_case(s: &str) -> String {
 /// Creates an embed for the usage of a command.
 ///
 /// On 'evaluate' command, also lists the available commands.
-fn usage_embed<U, E>(cmd: &poise::Command<U, E>) -> Option<CreateEmbed> {
+async fn usage_embed<U, E>(cmd: &poise::Command<U, E>, ctx: Context<'_>) -> Option<CreateEmbed> {
     let (_, usage) = split_usage(cmd.help_text.as_deref().unwrap_or(""));
     let body = usage.split_once('\n').map_or("", |(_, b)| b.trim());
-    let languages = (cmd.name == "evaluate").then(languages_line);
+    let languages = if cmd.name == "evaluate" {
+        languages_line(&ctx.data().client).await
+    } else {
+        None
+    };
 
     if body.is_empty() && languages.is_none() {
         return None;
@@ -63,9 +72,14 @@ pub async fn usage(
                 return Ok(());
             };
             command_name = Some(cmd.name.to_string());
-            usage_embed(cmd).into_iter().collect()
+            usage_embed(cmd, ctx).await.into_iter().collect()
         }
-        None => commands.iter().filter_map(usage_embed).collect(),
+        None => {
+            stream::iter(commands)
+                .filter_map(|c| usage_embed(c, ctx))
+                .collect()
+                .await
+        }
     };
 
     if embeds.is_empty() {
