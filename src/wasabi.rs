@@ -49,3 +49,31 @@ pub async fn submit_code(
 
     Ok(res)
 }
+
+#[derive(Deserialize, Clone)]
+pub struct Runtime {
+    pub name: String,
+    pub aliases: Option<Vec<String>>,
+}
+
+impl Runtime {
+    pub async fn get_all(client: &reqwest::Client) -> Result<Vec<Self>, ExecutionError> {
+        let res = client
+            .get(format!("{WASABI_URL}/languages"))
+            .send()
+            .await?
+            .json::<Vec<Self>>()
+            .await?;
+
+        Ok(res)
+    }
+
+    pub async fn get_by_name<'a>(client: &'a reqwest::Client, name: &'a str) -> Option<Self> {
+        Self::get_all(client)
+            .await
+            .unwrap_or_default()
+            .iter()
+            .find(|r| r.name == name)
+            .cloned()
+    }
+}
