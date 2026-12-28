@@ -53,13 +53,12 @@ pub async fn submit_code(
 #[derive(Deserialize, Clone)]
 pub struct Runtime {
     pub name: String,
-    pub aliases: Option<Vec<String>>,
 }
 
 impl Runtime {
     pub async fn get_all(client: &reqwest::Client) -> Result<Vec<Self>, ExecutionError> {
         let res = client
-            .get(format!("{WASABI_URL}/languages"))
+            .get(format!("{WASABI_URL}/v1/languages"))
             .send()
             .await?
             .json::<Vec<Self>>()
@@ -68,6 +67,7 @@ impl Runtime {
         Ok(res)
     }
 
+    #[expect(unused)]
     pub async fn get_by_name<'a>(client: &'a reqwest::Client, name: &'a str) -> Option<Self> {
         Self::get_all(client)
             .await
