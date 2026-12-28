@@ -1,4 +1,6 @@
-use regex::RegexBuilder;
+use std::sync::LazyLock;
+
+use regex::{Regex, RegexBuilder};
 use thiserror::Error;
 
 #[derive(Debug)]
@@ -7,6 +9,16 @@ pub struct Code<'a> {
     body: &'a str,
     stdin: Option<&'a str>,
 }
+
+static RE: LazyLock<Regex> = LazyLock::new(|| {
+    let pattern =
+        r"```+\s*(?P<language>\S*)\n(?P<code>.*?)```+(?:\s*```+\s*\n?(?P<stdin>.*?)```+)?";
+
+    RegexBuilder::new(pattern)
+        .dot_matches_new_line(true)
+        .build()
+        .expect("Unfallible")
+});
 
 impl<'a> Code<'a> {
     pub fn new(
@@ -34,14 +46,7 @@ impl<'a> Code<'a> {
     }
 
     pub fn from_code_blocks(input: &'a str) -> Result<Self, EvalError> {
-        let pattern =
-            r"```+\s*(?P<language>\S*)\n(?P<code>.*?)```+(?:\s*```+\s*\n?(?P<stdin>.*?)```+)?";
-
-        let re = RegexBuilder::new(pattern)
-            .dot_matches_new_line(true)
-            .build()?;
-
-        let caps = re.captures(input).ok_or(EvalError::ParseFailed)?;
+        let caps = RE.captures(input).ok_or(EvalError::ParseFailed)?;
 
         let language = caps
             .name("language")
