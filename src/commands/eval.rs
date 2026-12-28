@@ -26,20 +26,6 @@ pub use fuck_you_clippy::evaluate;
 #[expect(unreachable_code)]
 pub mod fuck_you_clippy {
     use super::{Code, Context, Error, EvalError, add_block, submit_code};
-    use reqwest::Client;
-    use reqwest::header::CONTENT_TYPE;
-    use reqwest::header::{HeaderMap, HeaderValue};
-    use std::sync::LazyLock;
-
-    static CLIENT: LazyLock<Client> = LazyLock::new(|| {
-        let mut headers = HeaderMap::new();
-        headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-
-        Client::builder()
-            .default_headers(headers)
-            .build()
-            .expect("Couldn't create client")
-    });
 
     #[expect(clippy::doc_markdown)]
     /// Evaluates code
@@ -68,8 +54,13 @@ pub mod fuck_you_clippy {
         let code = Code::from_code_blocks(raw.as_str())?;
 
         let language = code.get_language().name();
-        let result =
-            submit_code(&CLIENT.clone(), language, code.get_code(), code.get_stdin()).await?;
+        let result = submit_code(
+            &ctx.data().client,
+            language,
+            code.get_code(),
+            code.get_stdin(),
+        )
+        .await?;
 
         let mut response = format!(
             "Your eval has returned with code: {}\n\n",
