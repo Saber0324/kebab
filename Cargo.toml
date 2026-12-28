@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 dotenv = "0.15.0"
+futures = "0.3.34"
 poise = "0.7.0"
 rand = "0.10.5"
 regex = "1.13.1"
